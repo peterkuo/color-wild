@@ -54,7 +54,18 @@ node tools/preview.mjs 4173
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 狀態：待於本階段執行 `git init -b main` 與首次提交，並依 `gh-throttle.mjs` 嘗試建庫推送至 `peterkuo/color-wild` 啟用 GitHub Pages（`https://peterkuo.github.io/color-wild/`）。若遇速率限制，補推指令將更新於下方。
+- **本地 Git**：已初始化 `main` 分支並完成首次提交 `48d62e4`（48 檔，`v001`）。
+- **GitHub 建庫狀態**：**暫緩（遵守全域速率冷卻）** — `node ..\webapp-kit\tools\gh-throttle.mjs status` 回報跨對話 `createRepository` 因 `secondary rate limit on iching-coins` 處於冷卻至 `2026-12-25T14:09:07Z`（台北時間 22:09），且已確認 `peterkuo/color-wild` 尚未建立。依規範未強撞 API，保留完整本地 commit。
+- **一鍵補建庫＋推送＋啟用 GitHub Pages 指令（冷卻解除後執行）**：
+```powershell
+Set-Location C:\projects\webApp\color-wild
+node ..\webapp-kit\tools\gh-throttle.mjs status
+gh repo create peterkuo/color-wild --public --source=. --remote=origin --push --description "Original 108-card color-and-action shedding card game with 7 variants, 257-bit SRA Mental Poker P2P, Lv.1-6 AI and offline HTML."
+gh api -X POST repos/peterkuo/color-wild/pages -f "source[branch]=main" -f "source[path]=/"
+node ..\webapp-kit\tools\gh-throttle.mjs record-create color-wild
+node ..\webapp-kit\tools\publish-app.mjs color-wild --publish --auto-queue
+```
+- 預期正式網址：`https://peterkuo.github.io/color-wild/`（Pages 啟用後確認 HTTP 200）。
 
 ## 已測項目與結果、實機待測項目
 - 詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)：
