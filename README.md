@@ -6,7 +6,7 @@ Original 108-card color-and-action shedding card game built as a zero-dependency
 
 - **108-card original geometric SVG deck** (`uid 0..107`): Crimson (●), Amber (▲), Emerald (■), Cobalt (◆) — one `0`, two each of `1–9`, Skip, Reverse, and `+2`, plus four Wild and four Wild `+4` prism cards. Toggle **colorblind geometric markers** anytime.
 - **2–4 players flexible mix**: Play Solo vs AI, Pass & Play (with fullscreen anti-peek handover curtain), or Online WebRTC P2P rooms (4-character room code + QR + up to 8 read-only spectators).
-- **Zero-trust Mental Poker (257-bit SRA)**: Mode A initial 7-card private deals, Mode B progressive draws, and re-encrypted discard reshuffle proofs with post-round verification.
+- **Host-coordinated P2P with SRA verification**: Online rooms use authoritative host action arbitration with per-seat visible-state isolation (`makeVisibleState`), plus 257-bit SRA shuffle & discard-reshuffle proofs verified after each round.
 - **Full rule variants** (synced into game records, share links, puzzles, and P2P rooms):
   1. `+2 / +4` stacking (Off / `+2` only / Both `+2` and `+4`)
   2. `7-0` Rule (7 swaps hand, 0 rotates all hands)

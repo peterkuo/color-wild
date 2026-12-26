@@ -178,18 +178,16 @@ try {
   assert.equal(evalCheck.pressed, 'true');
   assert.equal(evalCheck.hasSummary, true);
 
-  // Hint button gives feedback toast
-  await desk.client.eval(`document.getElementById('hintBtn').click()`);
-  await wait(150);
-  const toastAfterHint = await desk.client.eval(`document.getElementById('appToast').textContent`);
-  assert.ok(toastAfterHint.length > 0, 'Hint button must produce feedback toast');
-
   // Sort button toggles mode
   const sortBefore = await desk.client.eval(`document.getElementById('sortBtn').textContent`);
   await desk.client.eval(`document.getElementById('sortBtn').click()`);
   await wait(120);
   const sortAfter = await desk.client.eval(`document.getElementById('sortBtn').textContent`);
   assert.notEqual(sortBefore, sortAfter, 'Sort button must toggle sort label');
+
+  // Draw pile renders SVG card back
+  const hasCardBack = await desk.client.eval(`document.querySelectorAll('#drawPileBack svg.cwild-svg').length === 1`);
+  assert.equal(hasCardBack, true, 'Draw pile must render SVG card back');
 
   // Puzzle dialog load p10-wild-win -> play -> showdown -> Review -> showResultChip
   await desk.client.eval(`document.getElementById('sideTabRecord').click(); document.getElementById('puzzleBtn').click()`);

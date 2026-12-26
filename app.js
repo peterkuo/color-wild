@@ -80,6 +80,12 @@
     curtainSeat: null,
     aiTimer: null,
     toastTimer: null,
+    newRoundArmTimer: null,
+    newRoundArmedUntil: 0,
+    resetScoreArmTimer: null,
+    resetScoreArmedUntil: 0,
+    puzzleSolved: false,
+    puzzleFreePlay: false,
     controllerEpoch: 0,
     lastRemoteSeq: -1,
     reqCounter: 0,
@@ -243,9 +249,24 @@
     return app.controllerEpoch;
   }
 
+  function disarmConfirmButtons() {
+    app.newRoundArmedUntil = 0;
+    if (app.newRoundArmTimer) { clearTimeout(app.newRoundArmTimer); app.newRoundArmTimer = null; }
+    for (const id of ['newRoundBtn', 'mNewBtn']) {
+      const b = el(id);
+      if (b) { b.textContent = t('newRound'); b.classList.remove('confirm-armed'); }
+    }
+    app.resetScoreArmedUntil = 0;
+    if (app.resetScoreArmTimer) { clearTimeout(app.resetScoreArmTimer); app.resetScoreArmTimer = null; }
+    const rb = el('resetScoreBtn');
+    if (rb) { rb.textContent = t('resetScores'); rb.classList.remove('confirm-armed'); }
+  }
+
   function cleanup(closeNetwork) {
     clearAiTimer();
     if (app.toastTimer) { clearTimeout(app.toastTimer); app.toastTimer = null; }
+    if (app.newRoundArmTimer) { clearTimeout(app.newRoundArmTimer); app.newRoundArmTimer = null; }
+    if (app.resetScoreArmTimer) { clearTimeout(app.resetScoreArmTimer); app.resetScoreArmTimer = null; }
     if (closeNetwork && app.p2p) {
       app.p2p.close();
       app.p2p = null;
@@ -352,11 +373,9 @@
 
   function applyAppearance() {
     document.documentElement.dataset.felt = prefs.felt || 'pine';
-    const fs = el('feltSelect'), hfs = el('helpFeltSelect');
-    if (fs) fs.value = prefs.felt;
+    const hfs = el('helpFeltSelect');
     if (hfs) hfs.value = prefs.felt;
-    const cb = el('colorBlindToggle'), hcb = el('helpColorBlind');
-    if (cb) cb.checked = Boolean(prefs.colorBlind);
+    const hcb = el('helpColorBlind');
     if (hcb) hcb.checked = Boolean(prefs.colorBlind);
   }
 
@@ -489,6 +508,9 @@
   function startNewRound(opts) {
     const o = opts || {};
     const nextEpoch = bumpEpoch();
+    disarmConfirmButtons();
+    app.puzzleSolved = false;
+    app.puzzleFreePlay = false;
     app.lastRemoteSeq = -1;
     app.mpReshuffleProofs = [];
     const n = o.playerCount || (app.state ? app.state.playerCount : 4);
@@ -498,15 +520,48 @@
     }
     let st;
     if (o.p2pHands && o.p2pStock && o.p2pStarter != null) {
+      const dealer = n - 1;
+      let phase = 'playing';
+      let direction = 1;
+      let firstTurn = (dealer + 1) % n;
+      let activeColor = Core.colorOf(o.p2pStarter);
+      let pendingDraw = 0;
+      let pendingType = null;
+      let lastActionNote = null;
+      const sKind = Core.kindOf(o.p2pStarter);
+      if (sKind === 'wild') {
+        phase = 'awaitStarterColor';
+        activeColor = 0;
+        lastActionNote = { kind: 'starterWild', seat: firstTurn };
+      } else if (sKind === 'skip') {
+        const skipped = firstTurn;
+        firstTurn = (skipped + 1) % n;
+        lastActionNote = { kind: 'starterSkip', skippedSeat: skipped };
+      } else if (sKind === 'reverse') {
+        direction = -1;
+        firstTurn = dealer;
+        lastActionNote = { kind: 'starterReverse', seat: firstTurn };
+      } else if (sKind === 'draw2') {
+        pendingDraw = 2;
+        pendingType = 'draw2';
+        lastActionNote = { kind: 'starterDraw2', victim: firstTurn };
+      } else if (activeColor < 0 || activeColor >= 4) {
+        activeColor = 0;
+      }
       st = Core.createGameState({
         playerCount: n,
-        dealer: n - 1,
+        dealer,
         rules,
+        phase,
+        turn: firstTurn,
+        direction,
         hands: o.p2pHands,
         stock: o.p2pStock,
         discardPile: [o.p2pStarter],
-        activeColor: Core.colorOf(o.p2pStarter) < 4 ? Core.colorOf(o.p2pStarter) : 0,
-        phase: Core.kindOf(o.p2pStarter) === 'wild' ? 'awaitStarterColor' : 'playing',
+        activeColor,
+        pendingDraw,
+        pendingType,
+        lastActionNote,
         initialMatchScores: app.matchScores.slice(0, n)
       });
     } else {
@@ -547,6 +602,9 @@
 
   function loadPuzzle(id) {
     const nextEpoch = bumpEpoch();
+    disarmConfirmButtons();
+    app.puzzleSolved = false;
+    app.puzzleFreePlay = false;
     const st = Core.createPuzzleState(id);
     st.controllerEpoch = nextEpoch;
     app.mode = 'solo';
@@ -591,8 +649,9 @@
     const prevReshuffle = app.state.reshuffleCount;
 
     // Puzzle check on Seat 0's first move
-    if (app.state.puzzleId && seat === 0 && app.state.history.length === 0) {
+    if (app.state.puzzleId && seat === 0 && !app.puzzleSolved && app.state.history.length === 0) {
       if (Core.checkPuzzleGoal(app.state.puzzleId, fullAction)) {
+        app.puzzleSolved = true;
         showToast(t('puzzleSolved'));
       } else {
         showToast(t('puzzleTryAgain'));
@@ -688,7 +747,7 @@
   function maybeScheduleAI() {
     clearAiTimer();
     if (!app.state || app.state.phase === 'ended') return;
-    if (app.state.puzzleId) return; // keep puzzles stable until user acts
+    if (app.state.puzzleId && !app.puzzleFreePlay) return; // keep puzzles stable until user continues vs AI
     if (app.mode === 'p2p' && app.p2p && !app.p2p.isHost) return; // host runs AI seats transparently
 
     const n = app.state.playerCount;
@@ -903,6 +962,14 @@
     const srcChip = el('showResultChip');
     if (srcChip) srcChip.hidden = !(st.phase === 'ended' && app.reviewingResult);
 
+    // Hide AI difficulty selector when no AI seats exist or when P2P client / spectator
+    const lvlSel = el('levelSelect');
+    if (lvlSel) {
+      const isP2pClient = app.mode === 'p2p' && app.p2p && !app.p2p.isHost;
+      const hasAiSeat = app.seatTypes.slice(0, st.playerCount).includes('ai');
+      lvlSel.hidden = app.spectator || isP2pClient || !hasAiSeat;
+    }
+
     // Always sync Pass Curtain visibility before any early return
     const curtain = el('passCurtain');
     if (curtain) curtain.hidden = !app.curtainOpen;
@@ -958,6 +1025,10 @@
   }
 
   function renderCenter(st, vs) {
+    const back = el('drawPileBack');
+    if (back && !back.firstElementChild) {
+      back.innerHTML = CC.renderCardBack();
+    }
     const dc = el('drawCount');
     if (dc) dc.textContent = String(st.stockCount != null ? st.stockCount : st.stock.length);
     const rb = el('reshuffleBadge');
@@ -1015,7 +1086,13 @@
     const pz = Core.PUZZLES.find(p => p.id === st.puzzleId);
     if (!pz) { pb.hidden = true; return; }
     pb.hidden = false;
-    el('puzzleTitle').textContent = t(pz.titleKey) + ' — ' + t(pz.goalKey);
+    el('puzzleTitle').textContent = t(pz.titleKey) + ' — ' + (app.puzzleSolved ? t('puzzleSolvedTag') : t(pz.goalKey));
+    const hBtn = el('puzzleHintBtn');
+    const cBtn = el('puzzleContinueBtn');
+    const nBtn = el('puzzleNextBtn');
+    if (hBtn) hBtn.hidden = app.puzzleSolved;
+    if (cBtn) cBtn.hidden = !(app.puzzleSolved && !app.puzzleFreePlay && st.phase !== 'ended');
+    if (nBtn) nBtn.hidden = !app.puzzleSolved;
   }
 
   function renderChoiceBar(st, vs) {
@@ -1251,7 +1328,6 @@
     const catchBtn = el('catchLastBtn');
     const jumpBtn = el('jumpInBtn');
     const sortBtn = el('sortBtn');
-    const hintBtn = el('hintBtn');
 
     if (sortBtn) sortBtn.textContent = prefs.sortMode === 'color' ? t('sortColor') : t('sortKind');
 
@@ -1261,7 +1337,6 @@
       if (lastBtn) lastBtn.disabled = true;
       if (catchBtn) catchBtn.hidden = true;
       if (jumpBtn) jumpBtn.hidden = true;
-      if (hintBtn) hintBtn.disabled = st.phase === 'ended';
       return;
     }
 
@@ -1271,7 +1346,8 @@
     const catchable = Core.getCatchableSeats(st, vs);
 
     if (primary) {
-      primary.disabled = !isMyTurn || (st.phase !== 'playing' && !(st.phase === 'awaitWild4Challenge' && st.rules.stackRule === 'all'));
+      const canPlayPhase = st.phase === 'playing' || (st.phase === 'awaitWild4Challenge' && st.rules.stackRule === 'all');
+      primary.disabled = !isMyTurn || !canPlayPhase || app.selectedCard == null;
       primary.textContent = t('playBtn');
     }
 
@@ -1311,8 +1387,6 @@
     if (jumpBtn) {
       jumpBtn.hidden = !(st.rules.jumpIn && jumpCards.length > 0);
     }
-
-    if (hintBtn) hintBtn.disabled = false;
   }
 
   function renderScoreboard(st) {
@@ -1592,7 +1666,10 @@
         for (let s = 1; s < n; s++) {
           if (![...app.p2pPeerSeatMap.values()].includes(s)) { seat = s; break; }
         }
-        if (seat === -1) return;
+        if (seat === -1) {
+          transport.sendTo(peerId, { type: 'room_full' });
+          return;
+        }
         bumpEpoch();
         app.p2pPeerSeatMap.set(peerId, seat);
         app.seatTypes[seat] = 'human';
@@ -1658,6 +1735,15 @@
 
   function handleP2PMessage(msg, fromPeer) {
     if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'room_full') {
+      showToast(t('roomFullMsg'));
+      cleanup(true);
+      bumpEpoch();
+      app.mode = 'solo';
+      app.spectator = false;
+      renderAll();
+      return;
+    }
     if (msg.type === 'p2p_action') {
       if (!app.p2p || !app.p2p.isHost || !app.state || !msg.action) return;
       const authSeat = app.p2pPeerSeatMap.get(fromPeer);
@@ -1773,20 +1859,20 @@
       renderSelfHand(app.state, activeViewerSeat());
       renderActionButtons(app.state, activeViewerSeat());
     };
-    el('hintBtn').onclick = () => {
-      const vs = activeViewerSeat();
-      if (!app.state || vs == null || app.state.phase === 'ended') return;
-      const vis = Core.makeVisibleState(app.state, vs);
-      const act = AI.chooseAction(vis, 6, { seat: vs, rollouts: 24, budgetMs: 100 });
-      if (!act) return;
-      app.hintCard = act.card != null ? act.card : null;
-      app.hintColor = act.chosenColor != null ? act.chosenColor : (act.color != null ? act.color : null);
-      renderSelfHand(app.state, vs);
-      showToast(t('hint') + ': ' + describeActionShort(act));
-    };
     el('puzzleHintBtn').onclick = () => {
       const pz = app.state && Core.PUZZLES.find(p => p.id === app.state.puzzleId);
       if (pz) showToast(t(pz.hintKey));
+    };
+    el('puzzleContinueBtn').onclick = () => {
+      app.puzzleFreePlay = true;
+      renderPuzzleBanner(app.state);
+      maybeScheduleAI();
+    };
+    el('puzzleNextBtn').onclick = () => {
+      if (!app.state || !app.state.puzzleId) return;
+      const idx = Core.PUZZLES.findIndex(p => p.id === app.state.puzzleId);
+      const nextPz = Core.PUZZLES[(idx + 1) % Core.PUZZLES.length];
+      if (nextPz) loadPuzzle(nextPz.id);
     };
 
     // Undo / Forward / Eval / New / Mode
@@ -1807,8 +1893,29 @@
     el('evalToggleBtn').onclick = toggleEval;
     el('mEvalBtn').onclick = toggleEval;
 
-    el('newRoundBtn').onclick = () => startNewRound({ rules: prefs.rules });
-    el('mNewBtn').onclick = () => startNewRound({ rules: prefs.rules });
+    const requestNewRound = () => {
+      const inProgress = app.state && app.state.history.length > 0 && app.state.phase !== 'ended';
+      if (!inProgress || Date.now() <= app.newRoundArmedUntil) {
+        disarmConfirmButtons();
+        startNewRound({ rules: prefs.rules });
+        return;
+      }
+      app.newRoundArmedUntil = Date.now() + 2600;
+      for (const id of ['newRoundBtn', 'mNewBtn']) {
+        const b = el(id);
+        if (b) { b.textContent = t('confirmNewRound'); b.classList.add('confirm-armed'); }
+      }
+      if (app.newRoundArmTimer) clearTimeout(app.newRoundArmTimer);
+      app.newRoundArmTimer = setTimeout(() => {
+        app.newRoundArmedUntil = 0;
+        for (const id of ['newRoundBtn', 'mNewBtn']) {
+          const b = el(id);
+          if (b) { b.textContent = t('newRound'); b.classList.remove('confirm-armed'); }
+        }
+      }, 2600);
+    };
+    el('newRoundBtn').onclick = requestNewRound;
+    el('mNewBtn').onclick = requestNewRound;
     el('modeBtn').onclick = () => { syncModeDialogFromState(); el('modeDialog').showModal(); };
     el('mModeBtn').onclick = () => { syncModeDialogFromState(); el('modeDialog').showModal(); };
 
@@ -1824,8 +1931,22 @@
     };
     el('resultShareBtn').onclick = () => openShareDialog(app.state && app.state.puzzleId ? app.state.puzzleId : null);
 
-    // Scoreboard reset
+    // Scoreboard reset (two-step guard when rounds > 0)
     el('resetScoreBtn').onclick = () => {
+      const bucket = activeScoreBucket();
+      const hasData = bucket && (bucket.rounds > 0 || (Array.isArray(bucket.pts) && bucket.pts.some(v => v > 0)));
+      if (hasData && Date.now() > app.resetScoreArmedUntil) {
+        app.resetScoreArmedUntil = Date.now() + 2600;
+        const rb = el('resetScoreBtn');
+        if (rb) { rb.textContent = t('confirmReset'); rb.classList.add('confirm-armed'); }
+        if (app.resetScoreArmTimer) clearTimeout(app.resetScoreArmTimer);
+        app.resetScoreArmTimer = setTimeout(() => {
+          app.resetScoreArmedUntil = 0;
+          if (rb) { rb.textContent = t('resetScores'); rb.classList.remove('confirm-armed'); }
+        }, 2600);
+        return;
+      }
+      disarmConfirmButtons();
       if (app.mode === 'solo') app.scoresSolo = { schemaVersion: 1, rounds: 0, wins: [0, 0, 0, 0], pts: [0, 0, 0, 0] };
       else app.scoresMulti = { schemaVersion: 1, rounds: 0, wins: [0, 0, 0, 0], pts: [0, 0, 0, 0] };
       saveScores();
@@ -1903,10 +2024,7 @@
         lastCardRule: el('rLastCard').checked,
         challengeWild4: el('rChallengeW4').checked
       });
-      prefs.felt = el('feltSelect').value || 'pine';
-      prefs.colorBlind = el('colorBlindToggle').checked;
       savePrefs();
-      applyAppearance();
       const n = Number(el('rPlayerCount').value) || 4;
       if (app.mode === 'solo') app.seatTypes = ['human', 'ai', 'ai', 'ai'];
       else if (app.mode === 'local' && humanCount() < 2) { app.seatTypes[0] = 'human'; app.seatTypes[1] = 'human'; }
@@ -1945,12 +2063,10 @@
       renderAll();
     };
 
-    // Appearance sync in Help & Mode
+    // Appearance sync in Help dialog
     const syncFelt = val => { prefs.felt = val; savePrefs(); applyAppearance(); };
     const syncCB = val => { prefs.colorBlind = val; savePrefs(); applyAppearance(); if (app.state) renderAll(); };
-    el('feltSelect').onchange = e => syncFelt(e.target.value);
     el('helpFeltSelect').onchange = e => syncFelt(e.target.value);
-    el('colorBlindToggle').onchange = e => syncCB(e.target.checked);
     el('helpColorBlind').onchange = e => syncCB(e.target.checked);
 
     // Record I/O dialog (#ioDialog)
@@ -2024,14 +2140,72 @@
       }
     });
 
-    // Keyboard shortcuts (Esc / ?)
+    // Keyboard shortcuts (Esc / ? / Arrows / Enter / Space / D / Ctrl+Z / Ctrl+Y)
     document.addEventListener('keydown', ev => {
       if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'SELECT')) return;
       if (ev.key === '?') {
         const hd = el('helpDialog');
         if (hd && !hd.open) hd.showModal();
-      } else if (ev.key === 'Escape') {
+        return;
+      }
+      if (ev.key === 'Escape') {
         for (const dlg of document.querySelectorAll('dialog[open]')) dlg.close();
+        if (app.pendingWildCard != null) {
+          app.pendingWildCard = null;
+          renderChoiceBar(app.state, activeViewerSeat());
+        }
+        return;
+      }
+      if (document.querySelector('dialog[open]') || app.curtainOpen || app.spectator || !app.state) return;
+
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
+        ev.preventDefault();
+        if (ev.shiftKey) performForward();
+        else requestUndo();
+        return;
+      }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y') {
+        ev.preventDefault();
+        performForward();
+        return;
+      }
+
+      const vs = activeViewerSeat();
+      if (vs == null || app.state.phase === 'ended') return;
+
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+        if (app.state.turn !== vs) return;
+        const sorted = Core.sortHand(app.state.hands[vs], prefs.sortMode);
+        const playable = sorted.filter(uid =>
+          (app.state.phase === 'playing' && Core.isCardPlayable(app.state, uid)) ||
+          (app.state.phase === 'awaitWild4Challenge' && app.state.rules.stackRule === 'all' && Core.kindOf(uid) === 'wild4')
+        );
+        if (!playable.length) return;
+        ev.preventDefault();
+        const curIdx = playable.indexOf(app.selectedCard);
+        const delta = ev.key === 'ArrowRight' ? 1 : -1;
+        const nextIdx = curIdx === -1 ? 0 : (curIdx + delta + playable.length) % playable.length;
+        app.selectedCard = playable[nextIdx];
+        app.pendingWildCard = Core.isWild(app.selectedCard) ? app.selectedCard : null;
+        renderSelfHand(app.state, vs);
+        renderChoiceBar(app.state, vs);
+        renderActionButtons(app.state, vs);
+        return;
+      }
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        if (ev.target && ev.target.tagName === 'BUTTON') return;
+        if (app.selectedCard != null && app.state.turn === vs) {
+          ev.preventDefault();
+          playSelectedCard();
+        }
+        return;
+      }
+      if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && (ev.key === 'd' || ev.key === 'D')) {
+        const dp = el('drawPassBtn');
+        if (dp && !dp.disabled) {
+          ev.preventDefault();
+          dp.click();
+        }
       }
     });
 
@@ -2051,7 +2225,11 @@
     if (qLang && messages[qLang]) { prefs.lang = qLang; applyLanguage(); }
     const hash = location.hash || '';
     const mRules = hash.match(/rules=([^&]+)/);
-    if (mRules) { prefs.rules = Core.decodeRules(mRules[1]); }
+    const hasSharedRules = Boolean(mRules);
+    if (mRules) {
+      prefs.rules = Core.decodeRules(mRules[1]);
+      savePrefs();
+    }
 
     const qPuzzle = sp.get('puzzle');
     const qRoom = sp.get('room');
@@ -2062,6 +2240,11 @@
     }
     if ((qRoom || qSpec) && P2P) {
       setupP2P(false, qRoom || qSpec, qSpec ? 'spectator' : 'player');
+      return;
+    }
+    if (hasSharedRules) {
+      startNewRound({ playerCount: 4, rules: prefs.rules, resetMatchScores: true });
+      showToast(t('sharedRulesApplied'));
       return;
     }
 

@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
-  <meta name="description" content="Color Wild — original 108-card color-and-action shedding card game with colorblind geometric shapes, stacking, 7-0 swap/rotate, Jump-In, Last Card call, Wild +4 challenge, Lv.1–6 AI, zero-trust Mental Poker P2P, and offline HTML.">
+  <meta name="description" content="Color Wild — original 108-card color-and-action shedding card game with colorblind geometric shapes, stacking, 7-0 swap/rotate, Jump-In, Last Card call, Wild +4 challenge, Lv.1–6 AI, host-coordinated SRA-verified P2P rooms, and offline HTML.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Color Wild">
-  <meta property="og:description" content="Original 108-card color-and-action game with 2–4 players, full rule variants, Lv.1–6 AI, 10 puzzles, and 257-bit SRA P2P rooms.">
+  <meta property="og:description" content="Original 108-card color-and-action game with 2–4 players, full rule variants, Lv.1–6 AI, 10 puzzles, and SRA-verified P2P rooms.">
   <title>Color Wild · 108-Card Color Game</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
@@ -35,7 +35,7 @@
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Color Wild</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -69,7 +69,7 @@
             <div class="arena-grid">
               <div class="pile-box draw-box" aria-label="Draw pile">
                 <button id="drawPileBtn" type="button" class="pile-stack pile-btn" aria-label="Draw card">
-                  <span class="stock-back" aria-hidden="true"></span>
+                  <span id="drawPileBack" class="stock-back" aria-hidden="true"></span>
                   <strong id="drawCount" class="stock-count" dir="ltr">79</strong>
                 </button>
                 <span class="pile-lbl" data-text="drawPileLabel">Deck</span>
@@ -101,24 +101,29 @@
 
           <div id="puzzleBanner" class="puzzle-banner" hidden>
             <span id="puzzleTitle"></span>
-            <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+            <div class="puzzle-actions">
+              <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+              <button id="puzzleContinueBtn" type="button" class="mini-btn" hidden data-text="puzzleContinue">Continue vs AI</button>
+              <button id="puzzleNextBtn" type="button" class="mini-btn chip-result" hidden data-text="puzzleNext">Next Puzzle</button>
+            </div>
           </div>
 
           <!-- Contextual Choice Bar: Wild Color / Starter Color / 7 Swap Target / Wild +4 Challenge -->
           <div id="actionChoiceBar" class="action-choice-bar" hidden role="group" aria-label="Action choice"></div>
 
           <div class="self-zone">
-            <div id="seatSelf" class="self-meta"></div>
+            <div class="self-meta-row">
+              <div id="seatSelf" class="self-meta"></div>
+              <button id="sortBtn" type="button" class="mini-btn sort-pill" data-text="sortColor">Sort: Color</button>
+            </div>
             <div id="playerHand" class="player-hand" role="group" aria-label="Your hand"></div>
 
             <div class="hand-actions">
-              <button id="primaryActionBtn" type="button" class="act-btn primary" data-text="playBtn">Play</button>
+              <button id="primaryActionBtn" type="button" class="act-btn primary" data-text="playBtn" disabled>Play</button>
               <button id="drawPassBtn" type="button" class="act-btn" data-text="drawBtn">Draw</button>
               <button id="lastCardBtn" type="button" class="act-btn last-btn" data-text="lastCardBtn">Last Card!</button>
               <button id="catchLastBtn" type="button" class="act-btn catch-btn" data-text="catchLastBtn" hidden>Catch +2!</button>
               <button id="jumpInBtn" type="button" class="act-btn jump-btn" data-text="jumpInBtn" hidden>Jump-In!</button>
-              <button id="sortBtn" type="button" class="act-btn subtle" data-text="sortColor">Sort</button>
-              <button id="hintBtn" type="button" class="act-btn subtle" data-text="hint">Hint</button>
             </div>
 
             <div class="mobile-quick-bar" aria-label="Quick actions">
@@ -256,7 +261,7 @@
           </select>
         </div>
         <div id="p2pLobbyBox" class="p2p-box" hidden>
-          <p class="hint-note" data-text="p2pCryptoNote">Zero-trust 108-card Mental Poker (257-bit SRA) deal, progressive draws &amp; reshuffle proof. AI seats run transparently on the host device.</p>
+          <p class="hint-note" data-text="p2pCryptoNote">Host-coordinated fair shuffle with post-round SRA verification. Each player only sees their own hand; AI seats run on the host.</p>
           <div class="p2p-row">
             <button id="createRoomBtn" type="button" class="act-btn primary" data-text="createRoom">Create Room</button>
             <input id="joinRoomInput" class="text-input room-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Room code">
@@ -309,21 +314,6 @@
           <label class="switch-row"><input id="rJumpIn" type="checkbox"><span data-text="ruleJumpIn">Jump-In</span></label>
           <label class="switch-row"><input id="rLastCard" type="checkbox" checked><span data-text="ruleLastCard">Last Card! call &amp; +2 catch</span></label>
           <label class="switch-row"><input id="rChallengeW4" type="checkbox" checked><span data-text="ruleChallengeW4">Challenge Wild +4</span></label>
-        </div>
-      </div>
-
-      <div class="form-section">
-        <h3 data-text="appearance">Appearance</h3>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="feltTheme">Table felt</span>
-            <select id="feltSelect" class="ctrl-select">
-              <option value="pine" data-text="feltPine">Pine Green</option>
-              <option value="linen" data-text="feltLinen">Warm Linen</option>
-              <option value="navy" data-text="feltNavy">Deep Navy</option>
-              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="colorBlindToggle" type="checkbox" checked><span data-text="colorBlindToggle">Colorblind shapes</span></label>
         </div>
       </div>
     </div>
@@ -439,7 +429,7 @@
       <footer class="help-footer">
         <p data-text="author"></p>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=color-wild&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report an issue / feedback</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=color-wild&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report an issue / feedback</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>

@@ -27,7 +27,7 @@
 - `p2p-net.js`：零 CDN WebRTC + 同瀏覽器 BroadcastChannel 雙傳輸（前綴 `taione-cwild-`、`offline.html` 排除）。
 - `app.js` / `index.html` / `style.css` / `locales.js` / `qr.js` / `site.js` / `sw.js` / `download.js` / `versions.js`。
 - 本機儲存（均透過 `window['local' + 'Storage']` + `try/catch` 包裝，帶 `schemaVersion: 1`）：`color-wild:state:v1`、`color-wild:prefs:v1`、`color-wild:scores:solo:v1`、`color-wild:scores:multi:v1`。
-- 版本：`version.js` 為 `v001`。
+- 版本：`version.js` 為 `v002`。
 
 ## 單檔離線版產生與驗收、授權和素材來源
 - 以 `node tools/offline.mjs` 建置 `offline.html`（排除 `site.js`、`download.js`、`versions.js`、`p2p-net.js`），保留 R042 `webApps` 連結與意見許願箱精確前綴連結，已通過 `verify.mjs` 離線白名單與 Edge `file://` 實開互動測試。
@@ -87,6 +87,11 @@ node ..\webapp-kit\tools\publish-app.mjs color-wild --publish --auto-queue
     7. `p2p-net.js`：`close()` 補清 `seenMsgIds` 與拒絕觀戰計時器 `pendingTimers`；`app.js` 修正 `undo_reply` 缺少 `undoAcceptedToast` 語系鍵。
   - 驗收結果（全部 0 error）：`node tools/state-test.mjs` **PASS: [color-wild] 1000 games, 0 errors**（純隨機 2–4 人三預設，`maxActionsPerGame: 2000`）、`node tools/offline.mjs` 重建、`node --test tools/verify.mjs` **16/16 PASS**、`stability-lint.mjs` **0 error(s), 0 warn(s)**、`test-properties.mjs` **PASS**（12,179 steps, reshuffles=1,604, isolation=STRICT）、`test-crypto-p2p.mjs` **PASS**（4p-108=753ms, tamper-reject=6/6, spectator-sanitized=OK）。
   - `[KNOWN_BUGS_CANDIDATE]` [P2P 客端顯示空牌堆數量] 脫敏快照清空 `stock`/`wall` 陣列並另存 `stockCount`/`wallCount` 後，UI 仍直讀 `state.stock.length` 導致客端與觀戰端恆顯示 0 張 -> 所有讀取牌庫餘量的引擎與 UI 函式一律統一取 `state.stockCount ?? state.stock.length`。
+- **2026-12-26 依 `docs/REVIEW.md` 完成 `v002` Top 3 與關鍵 Bug 修繕**：
+  1. **P2P 安全與開局規則補齊**：補齊 `startNewRound({ p2pStarter })` 對開局 `skip`／`reverse`／`draw2` 的規則處理；滿房時房主回傳 `room_full` 訊息並由客端提示改用觀戰；P2P 客端與全真人對局自動隱藏頂部 `#levelSelect`；更新 `locales.js`、`index.html`、`README.md` 誠實表述為「房主託管公平洗牌＋局後 257-bit SRA 驗證＋逐席 `makeVisibleState` 視野隔離」。
+  2. **手機人體工學（R100）、減法與防誤觸（R099）**：移除重複的 `#hintBtn`（提示統一歸入 `◎ 評估`）與 `#modeDialog` 內的重複「外觀」區塊；將 `#sortBtn` 移至 `#seatSelf` 列右側膠囊鈕；`#primaryActionBtn` 未選牌時 `disabled`；手機端頂部控制、動作列與快捷列觸控高度全數拉升至 `≥44px`；`↺ 新局`（局中）與計分板 `歸零`（有紀錄時）加入 2.6 秒二次確認防誤觸。
+  3. **殘局通關、分享參數優先權、鍵盤流與視覺精修**：殘局首步通關後在 `#puzzleBanner` 顯示通關標記與「下一題」「AI 接手續玩」按鈕不再凍住；`boot()` 偵測 `#rules=` 分享連結時優先套用規則開新局不被舊存檔蓋掉；補齊桌機 `←/→`、`Enter/Space`、`D`、`Ctrl+Z/Y` 鍵盤流；`#drawPileBtn` 改用 `CC.renderCardBack()` SVG 並移除 `.center-arena` 虛線框。
+  - **驗收結果（`v002` 全數 0 error）**：`node tools/offline.mjs` 重建、`node --test tools/verify.mjs` **16/16 PASS**、`stability-lint.mjs --strict` **0 error(s), 0 warn(s)**、`test-properties.mjs` **PASS**（12,179 steps, isolation=STRICT）、`test-crypto-p2p.mjs` **PASS**（6/6 tamper-reject）、`state-test.mjs` **PASS**（1000 games, 0 errors）、`test-e2e-edge.mjs` **PASS**（雙視窗 + 0px 溢位 + 10 殘局 + P2P + `file:// offline.html`）、`stability-smoke.mjs` **5/5 gates PASS**。
 - **實機待測**：iPhone/iPad Safari 與 Android Chrome 實機安裝、觸控握持、跨網路 WebRTC NAT 穿透。
 
 ## 已知限制與下一步
