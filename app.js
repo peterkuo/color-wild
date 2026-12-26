@@ -204,6 +204,13 @@
 
   function seatDisplayName(seat) {
     const isHuman = app.seatTypes[seat] === 'human';
+    const viewer = activeViewerSeat();
+    const isYou = !app.spectator && isHuman && (
+      app.mode === 'p2p' ? seat === app.mySeat
+        : isPassAndPlay() ? (viewer != null && seat === viewer)
+        : seat === 0
+    );
+    if (isYou) return t('seatYouLabel', { n: seat + 1 });
     const label = t('seatLabel', { n: seat + 1 });
     return isHuman ? label : label + ' AI';
   }
@@ -800,7 +807,12 @@
     const allowed = prefs.evalOn && app.state && vs != null && canUseEvalForSeat(vs);
 
     if (!allowed) {
-      if (pill) { pill.textContent = t('evalOff'); pill.classList.remove('on'); }
+      if (pill) {
+        pill.textContent = t('evalOff');
+        pill.classList.remove('on');
+        pill.setAttribute('aria-pressed', 'false');
+        pill.setAttribute('aria-label', t('evalBtn') + ': ' + t('evalOff'));
+      }
       if (mBar) mBar.hidden = true;
       if (evalBody) {
         evalBody.replaceChildren();
@@ -813,7 +825,12 @@
       return;
     }
 
-    if (pill) { pill.textContent = t('evalOn'); pill.classList.add('on'); }
+    if (pill) {
+      pill.textContent = t('evalOn');
+      pill.classList.add('on');
+      pill.setAttribute('aria-pressed', 'true');
+      pill.setAttribute('aria-label', t('evalBtn') + ': ' + t('evalOn'));
+    }
     const vis = Core.makeVisibleState(app.state, vs);
     const ev = AI.evaluateActions(vis, { seat: vs, opponentLevel: prefs.level, rollouts: 36, budgetMs: 120 });
     app.lastEval = ev;
@@ -1892,6 +1909,7 @@
     };
     el('evalToggleBtn').onclick = toggleEval;
     el('mEvalBtn').onclick = toggleEval;
+    el('evalStatusTag').onclick = toggleEval;
 
     const requestNewRound = () => {
       const inProgress = app.state && app.state.history.length > 0 && app.state.phase !== 'ended';
@@ -1921,6 +1939,10 @@
 
     // Result Overlay
     el('resultNextBtn').onclick = () => startNewRound({ rules: prefs.rules });
+    el('resultCloseBtn').onclick = () => {
+      app.reviewingResult = true;
+      renderAll();
+    };
     el('resultReplayBtn').onclick = () => {
       app.reviewingResult = true;
       renderAll();

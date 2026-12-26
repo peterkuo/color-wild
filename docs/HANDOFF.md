@@ -92,6 +92,12 @@ node ..\webapp-kit\tools\publish-app.mjs color-wild --publish --auto-queue
   2. **手機人體工學（R100）、減法與防誤觸（R099）**：移除重複的 `#hintBtn`（提示統一歸入 `◎ 評估`）與 `#modeDialog` 內的重複「外觀」區塊；將 `#sortBtn` 移至 `#seatSelf` 列右側膠囊鈕；`#primaryActionBtn` 未選牌時 `disabled`；手機端頂部控制、動作列與快捷列觸控高度全數拉升至 `≥44px`；`↺ 新局`（局中）與計分板 `歸零`（有紀錄時）加入 2.6 秒二次確認防誤觸。
   3. **殘局通關、分享參數優先權、鍵盤流與視覺精修**：殘局首步通關後在 `#puzzleBanner` 顯示通關標記與「下一題」「AI 接手續玩」按鈕不再凍住；`boot()` 偵測 `#rules=` 分享連結時優先套用規則開新局不被舊存檔蓋掉；補齊桌機 `←/→`、`Enter/Space`、`D`、`Ctrl+Z/Y` 鍵盤流；`#drawPileBtn` 改用 `CC.renderCardBack()` SVG 並移除 `.center-arena` 虛線框。
   - **驗收結果（`v002` 全數 0 error）**：`node tools/offline.mjs` 重建、`node --test tools/verify.mjs` **16/16 PASS**、`stability-lint.mjs --strict` **0 error(s), 0 warn(s)**、`test-properties.mjs` **PASS**（12,179 steps, isolation=STRICT）、`test-crypto-p2p.mjs` **PASS**（6/6 tamper-reject）、`state-test.mjs` **PASS**（1000 games, 0 errors）、`test-e2e-edge.mjs` **PASS**（雙視窗 + 0px 溢位 + 10 殘局 + P2P + `file:// offline.html`）、`stability-smoke.mjs` **5/5 gates PASS**。
+- **2026-12-27 依最新 `POKER-GAME-SPEC.md` 完成 5 大版面與互動規範對齊**：
+  1. **桌機 `>= 960px` 左側 100% 全滿屏大牌桌**：`style.css` 採 CSS Grid + `.workspace { display: contents }` 將 `.topbar` 收進右側欄（`308px–344px`）最上方，左側 `.pane-table` 跨 `grid-row: 1 / 3` 滿屏；桌機牌面與中央牌堆依視窗寬高自適應放大（`aspect-ratio: 100 / 140`，`card-btn` 上限 `118px`、`player-hand` 改 `justify-content: safe center` 防左側裁切）；手機 `<= 959px` 維持精簡頂列＋滿版牌桌＋底部 3 分頁與 0px 溢出。
+  2. **明確標示玩家所屬座位（18 語系同步）**：`locales.js` 補齊全部 18 語系 `seatLabel`、`seatYouLabel`、`evalOn`、`evalOff`；`app.js` `seatDisplayName()` 一致於牌桌座位、計分板（改 2×2 網格防截字）、對局紀錄與結算明細標示「座位 1（你）／Seat 1 (You)」等本人座位。
+  3. **子元素 `pointer-events` 隔離與 Hit-Test**：`.cwild-svg`、`.card-tag-pip`、`.stock-back`、`.stock-count` 設 `pointer-events: none`、`.card-btn` 設 `pointer-events: auto`，於 E2E 新增 `document.elementFromPoint` 命中驗證。
+  4. **消滅偽按鈕＋結算彈窗 `×` 關閉鍵**：`#evalStatusTag` 由 `<span>` 改為可點擊切換的 `<button aria-pressed>` 並同步文字／UI；`#roundResult .result-card` 新增右上角 `#resultCloseBtn` 低調 `×` 關閉鍵（支援 RTL 左右鏡像）方便關閉檢視殘餘牌面再決定悔棋或重玩。
+  5. **驗收結果**：`node tools/offline.mjs` 重建成功、`node --test tools/verify.mjs` **16/16 PASS**、`stability-lint.mjs` **0 error(s), 0 warn(s)**、`node tools/test-e2e-edge.mjs` **PASS**（桌機 1280×800 頂端齊平／滿屏／牌寬 `>=90px`／Hit-Test／本人座位標示／評估膠囊雙向切換／結算 `×` 關閉、手機 390×844 0px 溢出、de/ar RTL 0px 溢出、雙分頁 SRA P2P、`file:// offline.html`、0 console error）。
 - **實機待測**：iPhone/iPad Safari 與 Android Chrome 實機安裝、觸控握持、跨網路 WebRTC NAT 穿透。
 
 ## 已知限制與下一步
