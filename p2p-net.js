@@ -49,6 +49,7 @@
       this.conns = new Map();
       this.spectatorIds = new Set();
       this.seenMsgIds = new Map();
+      this.pendingTimers = new Set();
       this.bc = null;
       this.ws = null;
       this.heartbeatTimer = null;
@@ -245,7 +246,8 @@
             if (entry.role === 'spectator') {
               if (this.spectatorIds.size >= MAX_SPECTATORS) {
                 entry.send({ type: '_rejected', reason: 'spectator_full' });
-                setTimeout(() => pc.close(), 120);
+                const tid = setTimeout(() => { this.pendingTimers.delete(tid); pc.close(); }, 120);
+                this.pendingTimers.add(tid);
                 return;
               }
               this.spectatorIds.add(remoteId);
@@ -329,7 +331,10 @@
 
     close() {
       this.closed = true;
-      if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+      if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
+      for (const tid of this.pendingTimers) clearTimeout(tid);
+      this.pendingTimers.clear();
+      this.seenMsgIds.clear();
       for (const entry of this.conns.values()) {
         try { entry.close(); } catch { /* ignore */ }
       }

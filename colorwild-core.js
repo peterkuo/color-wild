@@ -190,6 +190,9 @@
       starterCard: st.starterCard != null ? st.starterCard : null,
       initialStockOrder: Array.isArray(st.initialStockOrder) ? st.initialStockOrder.slice() : null,
       puzzleId: st.puzzleId || null,
+      seq: Number.isInteger(st.seq) && st.seq >= 0 ? st.seq : 0,
+      controllerEpoch: Number.isInteger(st.controllerEpoch) && st.controllerEpoch >= 0 ? st.controllerEpoch : 0,
+      recentReqIds: Array.isArray(st.recentReqIds) ? st.recentReqIds.slice(-64) : [],
       history: Array.isArray(st.history) ? st.history.map(e => Object.assign({}, e, {
         drewCards: Array.isArray(e.drewCards) ? e.drewCards.slice() : []
       })) : []
@@ -260,6 +263,9 @@
       starterCard: o.starterCard != null ? o.starterCard : (top >= 0 ? top : null),
       initialStockOrder: o.initialStockOrder ? o.initialStockOrder.slice() : stock.slice(),
       puzzleId: o.puzzleId || null,
+      seq: Number.isInteger(o.seq) && o.seq >= 0 ? o.seq : 0,
+      controllerEpoch: Number.isInteger(o.controllerEpoch) && o.controllerEpoch >= 0 ? o.controllerEpoch : 0,
+      recentReqIds: Array.isArray(o.recentReqIds) ? o.recentReqIds.slice(-64) : [],
       history: []
     };
   }
@@ -796,8 +802,28 @@
     });
   }
 
+  function commitActionOk(next, action) {
+    next.seq = (Number.isInteger(next.seq) && next.seq >= 0 ? next.seq : 0) + 1;
+    if (action && typeof action.reqId === 'string' && action.reqId) {
+      if (!Array.isArray(next.recentReqIds)) next.recentReqIds = [];
+      next.recentReqIds.push(action.reqId);
+      if (next.recentReqIds.length > 64) next.recentReqIds.shift();
+    }
+    return { ok: true, state: next };
+  }
+
   function applyAction(state, seat, action) {
     if (!action || typeof action !== 'object') return { ok: false, error: 'invalid_action' };
+    // Idempotency & monotonic seq / controllerEpoch guards (before phase/turn checks so dup win reqId succeeds cleanly)
+    if (typeof action.reqId === 'string' && action.reqId && Array.isArray(state.recentReqIds) && state.recentReqIds.includes(action.reqId)) {
+      return { ok: true, state: cloneState(state), deduped: true };
+    }
+    if (typeof action.seq === 'number' && typeof state.seq === 'number' && action.seq < state.seq) {
+      return { ok: true, state: cloneState(state), stale: true };
+    }
+    if (typeof action.controllerEpoch === 'number' && typeof state.controllerEpoch === 'number' && action.controllerEpoch < state.controllerEpoch) {
+      return { ok: true, state: cloneState(state), staleEpoch: true };
+    }
     if (state.phase === 'ended') return { ok: false, error: 'game_ended' };
     if (!Number.isInteger(seat) || seat < 0 || seat >= state.playerCount) return { ok: false, error: 'invalid_seat' };
 
@@ -819,7 +845,7 @@
           rotated: false, penaltyVictim: null, challengeResult: null,
           pendingDrawAfter: next.pendingDraw, reshuffled: false, turnAfter: next.turn, dirAfter: next.direction
         });
-        return { ok: true, state: next };
+        return commitActionOk(next, action);
       }
       if (len === 2 && seat === next.turn && !next.lastCardPreCalled[seat] && next.phase === 'playing') {
         next.lastCardPreCalled[seat] = true;
@@ -830,7 +856,7 @@
           rotated: false, penaltyVictim: null, challengeResult: null,
           pendingDrawAfter: next.pendingDraw, reshuffled: false, turnAfter: next.turn, dirAfter: next.direction
         });
-        return { ok: true, state: next };
+        return commitActionOk(next, action);
       }
       return { ok: false, error: 'cannot_call_last' };
     }
@@ -853,7 +879,7 @@
         reversed: false, rotated: false, penaltyVictim: target, challengeResult: null,
         pendingDrawAfter: next.pendingDraw, reshuffled: got.reshuffled, turnAfter: next.turn, dirAfter: next.direction
       });
-      return { ok: true, state: next };
+      return commitActionOk(next, action);
     }
 
     // Out-of-turn action 3: Jump-In (same color & same kind)
@@ -861,7 +887,7 @@
       if (!canJumpInCard(next, seat, action.card)) return { ok: false, error: 'illegal_jump_in' };
       next.turn = seat;
       applyCardResolution(next, seat, action.card, null, action.callLast, true);
-      return { ok: true, state: next };
+      return commitActionOk(next, action);
     }
 
     // Turn-bound actions below
@@ -880,7 +906,7 @@
         rotated: false, penaltyVictim: null, challengeResult: null,
         pendingDrawAfter: next.pendingDraw, reshuffled: false, turnAfter: next.turn, dirAfter: next.direction
       });
-      return { ok: true, state: next };
+      return commitActionOk(next, action);
     }
 
     if (next.phase === 'awaitSwapTarget') {
@@ -910,7 +936,7 @@
         rotated: false, penaltyVictim: null, challengeResult: null,
         pendingDrawAfter: next.pendingDraw, reshuffled: false, turnAfter: next.turn, dirAfter: next.direction
       });
-      return { ok: true, state: next };
+      return commitActionOk(next, action);
     }
 
     if (next.phase === 'awaitWild4Challenge') {
@@ -925,7 +951,7 @@
         next.phase = 'playing';
         next.wild4BluffInfo = null;
         applyCardResolution(next, seat, uid, action.chosenColor, action.callLast, false);
-        return { ok: true, state: next };
+        return commitActionOk(next, action);
       }
 
       if (action.type === 'acceptWild4') {
@@ -943,7 +969,7 @@
           reversed: false, rotated: false, penaltyVictim: seat, challengeResult: null,
           pendingDrawAfter: 0, reshuffled: got.reshuffled, turnAfter: next.turn, dirAfter: next.direction
         });
-        return { ok: true, state: next };
+        return commitActionOk(next, action);
       }
 
       if (action.type === 'challengeWild4') {
@@ -977,7 +1003,7 @@
           penaltyVictim, challengeResult: wasBluff ? 'bluff' : 'legal',
           pendingDrawAfter: 0, reshuffled: got.reshuffled, turnAfter: next.turn, dirAfter: next.direction
         });
-        return { ok: true, state: next };
+        return commitActionOk(next, action);
       }
 
       return { ok: false, error: 'must_resolve_wild4' };
@@ -994,7 +1020,7 @@
         }
       }
       applyCardResolution(next, seat, uid, isWild(uid) ? action.chosenColor : null, action.callLast, false);
-      return { ok: true, state: next };
+      return commitActionOk(next, action);
     }
 
     if (action.type === 'draw') {
@@ -1014,7 +1040,7 @@
           reversed: false, rotated: false, penaltyVictim: seat, challengeResult: null,
           pendingDrawAfter: 0, reshuffled: got.reshuffled, turnAfter: next.turn, dirAfter: next.direction
         });
-        return { ok: true, state: next };
+        return commitActionOk(next, action);
       }
 
       if (next.turnPhase === 'postDraw') return { ok: false, error: 'already_playable' };
@@ -1050,7 +1076,7 @@
         reversed: false, rotated: false, penaltyVictim: null, challengeResult: null,
         pendingDrawAfter: next.pendingDraw, reshuffled: got.reshuffled, turnAfter: next.turn, dirAfter: next.direction
       });
-      return { ok: true, state: next };
+      return commitActionOk(next, action);
     }
 
     if (action.type === 'pass') {
@@ -1082,7 +1108,7 @@
         const w = findStalemateWinner(next);
         finalizeRound(next, w, 'stalemate');
       }
-      return { ok: true, state: next };
+      return commitActionOk(next, action);
     }
 
     return { ok: false, error: 'unknown_action_type' };
@@ -1156,6 +1182,8 @@
       endReason: state.endReason,
       lastActionNote: state.lastActionNote ? Object.assign({}, state.lastActionNote) : null,
       puzzleId: state.puzzleId,
+      seq: Number.isInteger(state.seq) && state.seq >= 0 ? state.seq : 0,
+      controllerEpoch: Number.isInteger(state.controllerEpoch) && state.controllerEpoch >= 0 ? state.controllerEpoch : 0,
       history: safeHistory
     };
   }

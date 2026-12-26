@@ -75,6 +75,18 @@ node ..\webapp-kit\tools\publish-app.mjs color-wild --publish --auto-queue
   - Gate 4 突變測試：**PASS 12/12 KILLED**
   - Gate 5 SRA + P2P 對抗：**PASS**（4p-108 923ms、重洗證明 OK、6/6 竄改攔截、觀戰防洩漏 OK）
   - Gate 6 `verify.mjs` **16/16 PASS**、`stability-lint --strict` **0 error / 0 warn**、Headless Edge CDP 雙視窗 E2E + `de`/`ar` RTL + 雙分頁 P2P + `file:// offline.html` + 全按鈕活性稽核 **PASS (0 errors)**
+- **2026-12-26 七點式靜態邏輯／狀態機審查與千局無頭壓測（`qa-state`）**：
+  - 壓測工具：新增 [tools/state-test.mjs](../tools/state-test.mjs)（接入 `../../webapp-kit/tools/shared-invariants.mjs`），覆蓋 10% 重複 `reqId` 冪等、10% 舊 `seq` 亂序丟棄、5% `controllerEpoch` 斷線重連切換、每 5 步 JSON 往返序列化與雙端（玩家／觀戰）資訊隔離、108 張雙射與整數分數守恆、每 100 局記憶體穩定。
+  - 局部修復 7 項問題（最小 Diff）：
+    1. `colorwild-core.js`：核心狀態新增純 JSON 的 `seq`、`controllerEpoch`、`recentReqIds`（上限 64）；`applyAction` 前置攔截重複 `reqId`（含終局贏牌連點冪等）、舊 `seq` 與舊 `controllerEpoch`；`makeVisibleState` 公開 `seq`/`controllerEpoch` 並排除 `recentReqIds`。
+    2. `mental-poker.js`：`sanitizeForSpectator` 補齊 `state_sync` 遮蔽 `hands`、清空 `stock`（保留 `stockCount`）、清空 `history[].drewCards` 並刪除 `initialHands`/`initialStockOrder`/`reshuffleSeed`/`recentReqIds`。
+    3. `app.js`：P2P 房主 `onPeerJoin`（`seat_assign`）改傳 `Core.makeVisibleState(app.state, seat)`、新增房主專用逐席過濾 `broadcastP2PState()` 取代原始 `app.state` 廣播。
+    4. `app.js`：P2P 客端 `commitAction` 改轉送 `p2p_action` 交房主權威驗證（禁改空牌牆快照），`handleP2PMessage` 補 `state_sync` 單調 `seq` 過濾、拒收客端 `state_sync`，且僅房主處理悔棋同意／前進。
+    5. `app.js`：`renderCenter` 改讀 `st.stockCount ?? st.stock.length`（修正客端／觀戰端顯示牌庫 0 張）。
+    6. `app.js`：新增 `controllerEpoch`/`bumpEpoch()` 與 `expectedSeq` 雙重守衛保護 `maybeScheduleAI`（含 `catchLast`），並新增集中式 `cleanup()` 掛載 `pagehide` 清理計時器與連線（同步重置 `mpReshuffleProofs`）；`boot()` 補強存檔結構驗證、`normalizeRules` 與終局 `scoreRecordedForRound`。
+    7. `p2p-net.js`：`close()` 補清 `seenMsgIds` 與拒絕觀戰計時器 `pendingTimers`；`app.js` 修正 `undo_reply` 缺少 `undoAcceptedToast` 語系鍵。
+  - 驗收結果（全部 0 error）：`node tools/state-test.mjs` **PASS: [color-wild] 1000 games, 0 errors**（純隨機 2–4 人三預設，`maxActionsPerGame: 2000`）、`node tools/offline.mjs` 重建、`node --test tools/verify.mjs` **16/16 PASS**、`stability-lint.mjs` **0 error(s), 0 warn(s)**、`test-properties.mjs` **PASS**（12,179 steps, reshuffles=1,604, isolation=STRICT）、`test-crypto-p2p.mjs` **PASS**（4p-108=753ms, tamper-reject=6/6, spectator-sanitized=OK）。
+  - `[KNOWN_BUGS_CANDIDATE]` [P2P 客端顯示空牌堆數量] 脫敏快照清空 `stock`/`wall` 陣列並另存 `stockCount`/`wallCount` 後，UI 仍直讀 `state.stock.length` 導致客端與觀戰端恆顯示 0 張 -> 所有讀取牌庫餘量的引擎與 UI 函式一律統一取 `state.stockCount ?? state.stock.length`。
 - **實機待測**：iPhone/iPad Safari 與 Android Chrome 實機安裝、觸控握持、跨網路 WebRTC NAT 穿透。
 
 ## 已知限制與下一步

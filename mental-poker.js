@@ -250,10 +250,26 @@
     if (!msg || typeof msg !== 'object') return null;
     if (msg.type === 'mp_card_key' && msg.scope !== 'public') return null;
     if (msg.type === 'mp_hand_private' || msg.type === 'mp_key_handover') return null;
-    if (msg.type === 'state_sync' && msg.state && msg.state.wild4BluffInfo) {
+    if (msg.type === 'state_sync' && msg.state) {
       const safeState = Object.assign({}, msg.state);
-      safeState.wild4BluffInfo = Object.assign({}, msg.state.wild4BluffInfo);
-      delete safeState.wild4BluffInfo.wasBluff;
+      if (Array.isArray(safeState.hands)) {
+        safeState.hands = safeState.hands.map(h => Array.isArray(h) ? new Array(h.length).fill(-1) : []);
+      }
+      if (Array.isArray(safeState.stock)) {
+        if (safeState.stockCount == null) safeState.stockCount = safeState.stock.length;
+        safeState.stock = [];
+      }
+      if (Array.isArray(safeState.history)) {
+        safeState.history = safeState.history.map(e => Object.assign({}, e, { drewCards: [] }));
+      }
+      delete safeState.initialHands;
+      delete safeState.initialStockOrder;
+      delete safeState.reshuffleSeed;
+      delete safeState.recentReqIds;
+      if (safeState.wild4BluffInfo) {
+        safeState.wild4BluffInfo = Object.assign({}, safeState.wild4BluffInfo);
+        delete safeState.wild4BluffInfo.wasBluff;
+      }
       return Object.assign({}, msg, { state: safeState });
     }
     return msg;
