@@ -103,6 +103,8 @@ async function openTab(targetUrl) {
   await c.ready;
   await c.send('Runtime.enable');
   await c.send('Page.enable');
+  await c.send('Browser.setDownloadBehavior', { behavior: 'deny' }).catch(() => {});
+  await c.send('Page.setDownloadBehavior', { behavior: 'deny' }).catch(() => {});
   openClients.push(c);
   return { client: c, id: info.id };
 }
@@ -310,12 +312,40 @@ try {
     assert.equal(await desk.client.eval(`document.getElementById('passCurtain').hidden`), true);
   }
 
-  // Help dialog toggle colorblind shapes
+  // Help dialog toggle colorblind shapes + R163 shell theme + #language inside help + Online Lobby inside Mode menu + resizer
   await desk.client.eval(`document.getElementById('help').click()`);
   await wait(150);
   assert.equal(await desk.client.eval(`document.getElementById('helpDialog').open`), true);
-  await desk.client.eval(`document.getElementById('helpColorBlind').click(); document.getElementById('close').click();`);
+  const shellCheck = await desk.client.eval(`(() => {
+    document.querySelector('#helpShellSwatches [data-swatch="pineDark"]').click();
+    const cs = getComputedStyle(document.documentElement);
+    return {
+      shell: document.documentElement.dataset.shell,
+      tone: document.documentElement.dataset.themeTone,
+      bg: cs.getPropertyValue('--bg').trim(),
+      langInHelp: !!document.querySelector('#helpDialog #language'),
+      resizerOk: getComputedStyle(document.getElementById('sideResizer')).display !== 'none'
+    };
+  })()`);
+  assert.equal(shellCheck.shell, 'pineDark');
+  assert.equal(shellCheck.tone, 'dark');
+  assert.equal(shellCheck.bg, '#17211d');
+  assert.equal(shellCheck.langInHelp, true, '#language must be inside #helpDialog');
+  assert.equal(shellCheck.resizerOk, true, 'Desktop sidebar resizer must be visible');
+  await desk.client.eval(`document.querySelector('#helpShellSwatches [data-swatch="warm"]').click(); document.getElementById('helpColorBlind').click(); document.getElementById('close').click();`);
   await wait(120);
+  const lobbyCheck = await desk.client.eval(`(() => {
+    const homeP2P = [...document.querySelectorAll('.topbar button, .mobile-quick-bar button, .side-toolbar button')].some(b => /p2p|連線/i.test(b.textContent || ''));
+    document.getElementById('modeBtn').click();
+    const title = document.querySelector('#p2pLobbyBox .p2p-lobby-title')?.textContent || '';
+    document.querySelector('#modeSegRow [data-mode="p2p"]').click();
+    const vis = !document.getElementById('p2pLobbyBox').hidden;
+    document.getElementById('modeDialog').close();
+    return { homeP2P, title, vis };
+  })()`);
+  assert.equal(lobbyCheck.homeP2P, false, 'Solo screen must not expose P2P button outside Mode menu');
+  assert.ok(lobbyCheck.title.includes('連線大廳'));
+  assert.equal(lobbyCheck.vis, true);
 
   // ---- 3. Mobile 390x844 full-screen + 3-tab switch + 0px overflow ----
   const mob = await openTab(url + '?lang=zh-TW');

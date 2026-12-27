@@ -141,6 +141,16 @@
     assistAll: 'All players',
     assistSeat0: 'Seat 1 only',
     p2pCryptoNote: 'Host-coordinated fair shuffle with post-round SRA verification. Each player receives only their own hand state; AI seats run on the host.',
+    p2pLobbyTitle: 'Online Lobby',
+    langLabel: 'Language',
+    shellTheme: 'Background & panel eye-care tint',
+    shellWarm: 'Warm Cream',
+    shellParchment: 'Soft Parchment',
+    shellMoss: 'Forest Mist',
+    shellStone: 'Stone Gray',
+    shellPineDark: 'Pine Ink',
+    shellWalnut: 'Walnut Dark',
+    shellCustom: 'Custom color',
     createRoom: 'Create Room',
     joinRoom: 'Join',
     spectate: 'Spectate',
@@ -426,6 +436,16 @@
       assistAll: '全員開啟',
       assistSeat0: '僅座位 1',
       p2pCryptoNote: '房主託管公平洗牌並附局後 257-bit SRA 驗牌證明；每位玩家僅接收自己視野內的手牌狀態，AI 座位由房主端代算。',
+      p2pLobbyTitle: '連線大廳',
+      langLabel: '語言',
+      shellTheme: '背景與功能區護眼配色',
+      shellWarm: '暖米白',
+      shellParchment: '柔暖羊皮紙',
+      shellMoss: '森霧淺綠',
+      shellStone: '霧石淺灰',
+      shellPineDark: '松林深墨',
+      shellWalnut: '胡桃暗木',
+      shellCustom: '自訂色票',
       createRoom: '建立房間',
       joinRoom: '加入',
       spectate: '觀戰',
@@ -616,6 +636,16 @@
       puzzleContinue: 'AI 接手续玩',
       sharedRulesApplied: '已套用分享链接的变体规则并开新局',
       p2pCryptoNote: '房主托管公平洗牌并附局后 257-bit SRA 验牌证明；每位玩家仅接收自己视野内的手牌状态，AI 座位由房主端代算。',
+      p2pLobbyTitle: '联机大厅',
+      langLabel: '语言',
+      shellTheme: '背景与功能区护眼配色',
+      shellWarm: '暖米白',
+      shellParchment: '柔暖羊皮纸',
+      shellMoss: '森雾浅绿',
+      shellStone: '雾石浅灰',
+      shellPineDark: '松林深墨',
+      shellWalnut: '胡桃暗木',
+      shellCustom: '自定义色板',
       modeMenu: '☰ 模式',
       scoreboard: '计分板',
       resetScores: '归零',
@@ -657,7 +687,10 @@
       download: 'オフラインHTMLを保存',
       downloadHelp: '単一のHTMLファイルを保存してオフラインで遊べます。',
       fixedVersion: 'この単体HTMLファイルは保存時のバージョンで固定されています。',
-      feedbackLink: '不具合報告・要望', moreApps: 'TaiOne の他のアプリを見る ↗'
+      feedbackLink: '不具合報告・要望', moreApps: 'TaiOne の他のアプリを見る ↗',
+      p2pLobbyTitle: 'オンラインロビー', langLabel: '言語', shellTheme: '背景・パネルの目に優しい配色',
+      shellWarm: 'ウォームクリーム', shellParchment: 'ソフトパーチメント', shellMoss: 'フォレストミスト',
+      shellStone: 'ストーングレー', shellPineDark: 'パインインク', shellWalnut: 'ウォールナット暗木', shellCustom: 'カスタム色'
     }),
     ko: makeLang({
       appTitle: '컬러 와일드', pageTitle: '컬러 와일드 · Color Wild',
@@ -675,7 +708,10 @@
       download: '오프라인 HTML 저장',
       downloadHelp: '단일 HTML 파일로 저장하여 오프라인에서 플레이하세요.',
       fixedVersion: '이 단일 HTML 파일은 저장된 버전으로 고정됩니다.',
-      feedbackLink: '문제 신고 / 의견', moreApps: 'TaiOne의 다른 앱 보기 ↗'
+      feedbackLink: '문제 신고 / 의견', moreApps: 'TaiOne의 다른 앱 보기 ↗',
+      p2pLobbyTitle: '온라인 로비', langLabel: '언어', shellTheme: '배경 및 패널 눈 보호 색상',
+      shellWarm: '웜 크림', shellParchment: '소프트 양피지', shellMoss: '포레스트 미스트',
+      shellStone: '스톤 그레이', shellPineDark: '파인 잉크', shellWalnut: '월넛 다크', shellCustom: '사용자 지정 색상'
     }),
     es: makeLang({
       appTitle: 'Color Salvaje', pageTitle: 'Color Salvaje · Color Wild',
@@ -692,7 +728,10 @@
       download: 'Descargar HTML sin conexión',
       downloadHelp: 'Guarda un archivo HTML autónomo para jugar sin conexión.',
       fixedVersion: 'Este archivo HTML permanece fijo en la versión guardada.',
-      feedbackLink: 'Informar problema / sugerencia', moreApps: 'Explorar otras apps de TaiOne ↗'
+      feedbackLink: 'Informar problema / sugerencia', moreApps: 'Explorar otras apps de TaiOne ↗',
+      p2pLobbyTitle: 'Sala en línea', langLabel: 'Idioma', shellTheme: 'Tono suave para fondo y paneles',
+      shellWarm: 'Crema cálido', shellParchment: 'Pergamino suave', shellMoss: 'Niebla bosque',
+      shellStone: 'Gris piedra', shellPineDark: 'Tinta pino', shellWalnut: 'Nogal oscuro', shellCustom: 'Color personalizado'
     }),
     pt: makeLang({
       appTitle: 'Cor Selvagem', pageTitle: 'Cor Selvagem · Color Wild',
@@ -709,7 +748,10 @@
       download: 'Baixar HTML offline',
       downloadHelp: 'Salva um arquivo HTML único para jogar offline.',
       fixedVersion: 'Este arquivo HTML permanece fixo na versão salva.',
-      feedbackLink: 'Relatar erro / sugestão', moreApps: 'Outros apps de TaiOne ↗'
+      feedbackLink: 'Relatar erro / sugestão', moreApps: 'Outros apps de TaiOne ↗',
+      p2pLobbyTitle: 'Lobby Online', langLabel: 'Idioma', shellTheme: 'Tom confortável de fundo e painéis',
+      shellWarm: 'Creme quente', shellParchment: 'Pergaminho suave', shellMoss: 'Névoa floresta',
+      shellStone: 'Cinza pedra', shellPineDark: 'Tinta pinho', shellWalnut: 'Nogueira escura', shellCustom: 'Cor personalizada'
     }),
     fr: makeLang({
       appTitle: 'Couleur Sauvage', pageTitle: 'Couleur Sauvage · Color Wild',
@@ -726,7 +768,10 @@
       download: 'Télécharger HTML hors ligne',
       downloadHelp: 'Enregistre un fichier HTML autonome pour jouer hors ligne.',
       fixedVersion: 'Ce fichier HTML reste fixé à la version enregistrée.',
-      feedbackLink: 'Signaler un problème / avis', moreApps: 'Autres applis de TaiOne ↗'
+      feedbackLink: 'Signaler un problème / avis', moreApps: 'Autres applis de TaiOne ↗',
+      p2pLobbyTitle: 'Salon en ligne', langLabel: 'Langue', shellTheme: 'Teinte reposante (fond et panneaux)',
+      shellWarm: 'Crème chaude', shellParchment: 'Parchemin doux', shellMoss: 'Brume forêt',
+      shellStone: 'Gris pierre', shellPineDark: 'Encre pin', shellWalnut: 'Noyer sombre', shellCustom: 'Couleur personnalisée'
     }),
     de: makeLang({
       appTitle: 'Farbenwild', pageTitle: 'Farbenwild · Color Wild',
@@ -743,7 +788,10 @@
       download: 'Offline-HTML herunterladen',
       downloadHelp: 'Speichert eine eigenständige HTML-Datei für Offline-Spiele.',
       fixedVersion: 'Diese eigenständige HTML-Datei bleibt auf ihrer gespeicherten Version.',
-      feedbackLink: 'Problem melden / Wunsch', moreApps: 'Weitere Apps von TaiOne ↗'
+      feedbackLink: 'Problem melden / Wunsch', moreApps: 'Weitere Apps von TaiOne ↗',
+      p2pLobbyTitle: 'Online-Lobby', langLabel: 'Sprache', shellTheme: 'Augenschonender Hintergrundton',
+      shellWarm: 'Warmes Creme', shellParchment: 'Sanftes Pergament', shellMoss: 'Waldnebel',
+      shellStone: 'Steingrau', shellPineDark: 'Kieferntinte', shellWalnut: 'Walnuss Dunkel', shellCustom: 'Eigene Farbe'
     }),
     it: makeLang({
       appTitle: 'Colore Selvaggio', pageTitle: 'Colore Selvaggio · Color Wild',
@@ -760,7 +808,10 @@
       download: 'Scarica HTML offline',
       downloadHelp: 'Salva un unico file HTML per giocare offline.',
       fixedVersion: 'Questo file HTML resta fisso alla versione salvata.',
-      feedbackLink: 'Segnala problema / feedback', moreApps: 'Altre app di TaiOne ↗'
+      feedbackLink: 'Segnala problema / feedback', moreApps: 'Altre app di TaiOne ↗',
+      p2pLobbyTitle: 'Lobby online', langLabel: 'Lingua', shellTheme: 'Tinta riposante sfondo e pannelli',
+      shellWarm: 'Crema caldo', shellParchment: 'Pergamena morbida', shellMoss: 'Nebbia bosco',
+      shellStone: 'Grigio pietra', shellPineDark: 'Inchiostro pino', shellWalnut: 'Noce scuro', shellCustom: 'Colore personalizzato'
     }),
     ru: makeLang({
       appTitle: 'Дикий Цвет', pageTitle: 'Дикий Цвет · Color Wild',
@@ -777,7 +828,10 @@
       download: 'Скачать офлайн HTML',
       downloadHelp: 'Сохраняет один автономный HTML-файл для игры офлайн.',
       fixedVersion: 'Этот автономный HTML-файл зафиксирован на сохранённой версии.',
-      feedbackLink: 'Сообщить об ошибке / идея', moreApps: 'Другие приложения TaiOne ↗'
+      feedbackLink: 'Сообщить об ошибке / идея', moreApps: 'Другие приложения TaiOne ↗',
+      p2pLobbyTitle: 'Онлайн-лобби', langLabel: 'Язык', shellTheme: 'Комфортный оттенок фона и панелей',
+      shellWarm: 'Тёплый крем', shellParchment: 'Мягкий пергамент', shellMoss: 'Лесной туман',
+      shellStone: 'Каменный серый', shellPineDark: 'Хвойная тьма', shellWalnut: 'Тёмный орех', shellCustom: 'Свой цвет'
     }),
     tr: makeLang({
       appTitle: 'Çılgın Renk', pageTitle: 'Çılgın Renk · Color Wild',
@@ -794,7 +848,10 @@
       download: 'Çevrimdışı HTML indir',
       downloadHelp: 'Çevrimdışı oynamak için tek bir HTML dosyası kaydeder.',
       fixedVersion: 'Bu tek HTML dosyası kaydedilen sürümde sabit kalır.',
-      feedbackLink: 'Sorun bildir / öneri', moreApps: 'TaiOne’un diğer uygulamaları ↗'
+      feedbackLink: 'Sorun bildir / öneri', moreApps: 'TaiOne’un diğer uygulamaları ↗',
+      p2pLobbyTitle: 'Çevrimiçi Lobi', langLabel: 'Dil', shellTheme: 'Göz yormayan arka plan ve panel tonu',
+      shellWarm: 'Sıcak Krem', shellParchment: 'Yumuşak Parşömen', shellMoss: 'Orman Sisi',
+      shellStone: 'Taş Grisi', shellPineDark: 'Çam Mürekkebi', shellWalnut: 'Koyu Ceviz', shellCustom: 'Özel renk'
     }),
     ar: makeLang({
       appTitle: 'الألوان الجامحة', pageTitle: 'الألوان الجامحة · Color Wild',
@@ -811,7 +868,10 @@
       download: 'تنزيل HTML دون اتصال',
       downloadHelp: 'يحفظ ملف HTML مستقلاً للعب دون اتصال.',
       fixedVersion: 'يبقى ملف HTML هذا ثابتاً على الإصدار المحفوظ.',
-      feedbackLink: 'الإبلاغ عن مشكلة / اقتراح', moreApps: 'تطبيقات TaiOne الأخرى ↗'
+      feedbackLink: 'الإبلاغ عن مشكلة / اقتراح', moreApps: 'تطبيقات TaiOne الأخرى ↗',
+      p2pLobbyTitle: 'غرفة اللعب عبر الإنترنت', langLabel: 'اللغة', shellTheme: 'لون مريح للعين للخلفية واللوحات',
+      shellWarm: 'كريمي دافئ', shellParchment: 'رقّ ناعم', shellMoss: 'ضباب الغابة',
+      shellStone: 'رمادي حجري', shellPineDark: 'حبر الصنوبر', shellWalnut: 'جوز داكن', shellCustom: 'لون مخصص'
     }),
     hi: makeLang({
       appTitle: 'रंग वाइल्ड', pageTitle: 'रंग वाइल्ड · Color Wild',
@@ -828,7 +888,10 @@
       download: 'ऑफ़लाइन HTML डाउनलोड करें',
       downloadHelp: 'ऑफ़लाइन खेलने के लिए एकल HTML फ़ाइल सहेजता है।',
       fixedVersion: 'यह एकल HTML फ़ाइल सहेजे गए संस्करण पर स्थिर रहती है।',
-      feedbackLink: 'समस्या / सुझाव भेजें', moreApps: 'TaiOne के अन्य ऐप ↗'
+      feedbackLink: 'समस्या / सुझाव भेजें', moreApps: 'TaiOne के अन्य ऐप ↗',
+      p2pLobbyTitle: 'ऑनलाइन लॉबी', langLabel: 'भाषा', shellTheme: 'आँखों के लिए आरामदेह पृष्ठभूमि रंग',
+      shellWarm: 'वॉर्म क्रीम', shellParchment: 'सॉफ़्ट पार्चमेंट', shellMoss: 'फ़ॉरेस्ट मिस्ट',
+      shellStone: 'स्टोन ग्रे', shellPineDark: 'पाइन इंक', shellWalnut: 'डार्क वॉलनट', shellCustom: 'कस्टम रंग'
     }),
     bn: makeLang({
       appTitle: 'রঙ ওয়াইল্ড', pageTitle: 'রঙ ওয়াইল্ড · Color Wild',
@@ -845,7 +908,10 @@
       download: 'অফলাইন HTML ডাউনলোড',
       downloadHelp: 'অফলাইনে খেলার জন্য একটি একক HTML ফাইল সংরক্ষণ করে।',
       fixedVersion: 'এই একক HTML ফাইলটি সংরক্ষিত সংস্করণে স্থির থাকে।',
-      feedbackLink: 'সমস্যা / পরামর্শ জানান', moreApps: 'TaiOne-এর অন্যান্য অ্যাপ ↗'
+      feedbackLink: 'সমস্যা / পরামর্শ জানান', moreApps: 'TaiOne-এর অন্যান্য অ্যাপ ↗',
+      p2pLobbyTitle: 'অনলাইন লবি', langLabel: 'ভাষা', shellTheme: 'চোখ-আরামদায়ক পটভূমি ও প্যানেল রং',
+      shellWarm: 'ওয়ার্ম ক্রিম', shellParchment: 'সফট পার্চমেন্ট', shellMoss: 'ফরেস্ট মিস্ট',
+      shellStone: 'স্টোন গ্রে', shellPineDark: 'পাইন ইঙ্ক', shellWalnut: 'ডার্ক ওয়ালনাট', shellCustom: 'কस्टम রং'
     }),
     id: makeLang({
       appTitle: 'Warna Liar', pageTitle: 'Warna Liar · Color Wild',
@@ -862,7 +928,10 @@
       download: 'Unduh HTML luring',
       downloadHelp: 'Menyimpan satu berkas HTML mandiri untuk bermain luring.',
       fixedVersion: 'Berkas HTML ini tetap pada versi tersimpan.',
-      feedbackLink: 'Laporkan masalah / saran', moreApps: 'Aplikasi TaiOne lainnya ↗'
+      feedbackLink: 'Laporkan masalah / saran', moreApps: 'Aplikasi TaiOne lainnya ↗',
+      p2pLobbyTitle: 'Lobi Online', langLabel: 'Bahasa', shellTheme: 'Warna latar & panel ramah mata',
+      shellWarm: 'Krem Hangat', shellParchment: 'Perkamen Lembut', shellMoss: 'Kabut Hutan',
+      shellStone: 'Abu Batu', shellPineDark: 'Tinta Pinus', shellWalnut: 'Kenari Gelap', shellCustom: 'Warna kustom'
     }),
     vi: makeLang({
       appTitle: 'Bài Màu Hoang', pageTitle: 'Bài Màu Hoang · Color Wild',
@@ -879,7 +948,10 @@
       download: 'Tải HTML ngoại tuyến',
       downloadHelp: 'Lưu một tệp HTML độc lập để chơi ngoại tuyến.',
       fixedVersion: 'Tệp HTML độc lập này cố định ở phiên bản đã lưu.',
-      feedbackLink: 'Báo lỗi / góp ý', moreApps: 'Các ứng dụng khác của TaiOne ↗'
+      feedbackLink: 'Báo lỗi / góp ý', moreApps: 'Các ứng dụng khác của TaiOne ↗',
+      p2pLobbyTitle: 'Sảnh trực tuyến', langLabel: 'Ngôn ngữ', shellTheme: 'Tông màu dịu mắt nền & bảng điều khiển',
+      shellWarm: 'Kem ấm', shellParchment: 'Giấy da dịu', shellMoss: 'Sương rừng',
+      shellStone: 'Xám đá', shellPineDark: 'Mực thông', shellWalnut: 'Óc chó tối', shellCustom: 'Màu tùy chỉnh'
     }),
     th: makeLang({
       appTitle: 'ไพ่สีไวลด์', pageTitle: 'ไพ่สีไวลด์ · Color Wild',
@@ -896,7 +968,10 @@
       download: 'ดาวน์โหลด HTML ออฟไลน์',
       downloadHelp: 'บันทึกไฟล์ HTML เดี่ยวเพื่อเล่นแบบออฟไลน์ได้ทุกเมื่อ',
       fixedVersion: 'ไฟล์ HTML เดี่ยวนี้คงเวอร์ชันตามที่บันทึกไว้',
-      feedbackLink: 'แจ้งปัญหา / ข้อเสนอแนะ', moreApps: 'แอปอื่นๆ ของ TaiOne ↗'
+      feedbackLink: 'แจ้งปัญหา / ข้อเสนอแนะ', moreApps: 'แอปอื่นๆ ของ TaiOne ↗',
+      p2pLobbyTitle: 'ล็อบบี้ออนไลน์', langLabel: 'ภาษา', shellTheme: 'โทนสีพื้นหลังและแผงถนอมสายตา',
+      shellWarm: 'ครีมอุ่น', shellParchment: 'กระดาษไขนุ่ม', shellMoss: 'หมอกป่า',
+      shellStone: 'เทาหิน', shellPineDark: 'หมึกสน', shellWalnut: 'วอลนัตเข้ม', shellCustom: 'สีกำหนดเอง'
     })
   };
 
